@@ -1,4 +1,4 @@
-package Main;
+package Main; 
 
 import Config.config;
 import java.util.Scanner;
@@ -7,7 +7,6 @@ public class main {
 
     public static void viewRecords() {
         String Query = "SELECT * FROM tbl_users";
-
         String[] headers = {"ID", "Name", "Contact Number", "User type", "Status"};
         String[] columns = {"u_id", "u_name", "u_contact", "u_type", "u_status"};
         config conf = new config();
@@ -36,12 +35,15 @@ public class main {
                     System.out.print("Enter password: ");
                     String pas = sc.next();
 
+                    // Hash the entered password
+                    String hashedPas = conf.hashPassword(pas);
+
                     int loginAttempts = 0;
                     boolean loginSuccess = false;
 
                     while (loginAttempts < 3 && !loginSuccess) {
                         String qry = "SELECT * FROM tbl_users WHERE u_contact = ? AND u_pass = ?";
-                        java.util.List<java.util.Map<String, Object>> result = conf.fetchRecords(qry, em, pas);
+                        java.util.List<java.util.Map<String, Object>> result = conf.fetchRecords(qry, em, hashedPas);
 
                         if (result.isEmpty()) {
                             loginAttempts++;
@@ -54,6 +56,7 @@ public class main {
                                 em = sc.next();
                                 System.out.print("Enter password: ");
                                 pas = sc.next();
+                                hashedPas = conf.hashPassword(pas);
                             }
                         } else {
                             java.util.Map<String, Object> user = result.get(0);
@@ -134,9 +137,10 @@ public class main {
                                                 sc.nextLine();
                                                 System.out.print("Enter new password: ");
                                                 String newPass = sc.nextLine();
+                                                String hashedNewPass = conf.hashPassword(newPass);
 
                                                 String updateSql = "UPDATE tbl_users SET u_name = ?, u_contact = ?, u_type = ?, u_pass = ? WHERE u_id = ?";
-                                                conf.updateRecord(updateSql, newName, newEmail, roleStr, newPass, id);
+                                                conf.updateRecord(updateSql, newName, newEmail, roleStr, hashedNewPass, id);
                                                 break;
 
                                             case 4:
@@ -156,20 +160,16 @@ public class main {
                                                 System.out.println("Invalid option.");
                                         }
                                     }
-                                    } else if (role.equals("Courier")) {
-                                        System.out.println("WELCOME TO COURIER DASHBOARD");
-
-                                        CourierDashboard courierDash = new CourierDashboard(conf, sc);
-                                        courierDash.showCourierMenu();
-                                    }
-                                        else if (role.equals("Customer")) {
-                                         System.out.println("WELCOME CUSTOMER!");
-                                         int loggedInUserId = Integer.parseInt(user.get("u_id").toString());
-                                         CustomerDashboard customerDash = new CustomerDashboard(conf, sc, loggedInUserId);
-                                         customerDash.CustomerMenu();
-     }
-
-
+                                } else if (role.equals("Courier")) {
+                                    System.out.println("WELCOME TO COURIER DASHBOARD");
+                                    CourierDashboard courierDash = new CourierDashboard(conf, sc);
+                                    courierDash.showCourierMenu();
+                                } else if (role.equals("Customer")) {
+                                    System.out.println("WELCOME CUSTOMER!");
+                                    int loggedInUserId = Integer.parseInt(user.get("u_id").toString());
+                                    CustomerDashboard customerDash = new CustomerDashboard(conf, sc, loggedInUserId);
+                                    customerDash.CustomerMenu();
+                                }
                             }
 
                             loginSuccess = true;
@@ -213,13 +213,16 @@ public class main {
                     System.out.print("Enter password: ");
                     String pass = sc.next();
 
-                    String sql = "INSERT INTO tbl_users (u_name, u_contact, u_type, u_status, u_pass) VALUES (?, ?, ?, ?, ?)";
-                    conf.addRecord(sql, name, email, rl, "Pending", pass);
+                    // Hash the password before saving
+                    String hashedPass = conf.hashPassword(pass);
 
+                    String sql = "INSERT INTO tbl_users (u_name, u_contact, u_type, u_status, u_pass) VALUES (?, ?, ?, ?, ?)";
+                    conf.addRecord(sql, name, email, rl, "Pending", hashedPass);
 
                     System.out.println("\nRegistration successful! Please login your account.");
 
                     continue;
+
                 case 3:
                     System.exit(0);
                     break;
